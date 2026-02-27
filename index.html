@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Premium APK Store</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Firebase Messaging -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
+    <style>
+        :root { 
+            --primary: #6200ee; 
+            --primary-light: #7c4dff;
+            --bg: #f4f7fe; 
+            --white: #ffffff;
+            --text: #333; 
+            --success: #4caf50; 
+            --warning: #ff9800;
+            --danger: #f44336;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 80px; overflow-x: hidden; }
+
+        /* --- HEADER --- */
+        header { 
+            background: var(--primary); color: #fff; padding: 15px 20px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        header span { font-size: 18px; font-weight: bold; flex-grow: 1; text-align: center; }
+        .hamburger { font-size: 22px; cursor: pointer; width: 30px; text-align: left; }
+        
+        .notification-btn { position: relative; cursor: pointer; font-size: 22px; width: 30px; text-align: right; }
+        .badge { 
+            position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; 
+            background: #ff3b30; border-radius: 50%; border: 2px solid var(--primary); 
+            display: none; animation: pulse 1.5s infinite; 
+        }
+        .notification-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ff3b30;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+            font-weight: bold;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+        /* --- SEARCH --- */
+        .search-container { padding: 15px; background: #fff; border-bottom: 1px solid #eee; }
+        .search-box { display: flex; align-items: center; background: #f1f3f4; padding: 10px 15px; border-radius: 25px; }
+        .search-box input { border: none; background: none; outline: none; margin-left: 10px; width: 100%; font-size: 14px; }
+
+        /* --- SIDE MENU (HAMBURGER) --- */
+        #sideMenu { 
+            position: fixed; top: 0; left: -280px; width: 280px; height: 100%; 
+            background: #ffffff; box-shadow: 10px 0 30px rgba(0,0,0,0.1); 
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 1100; padding: 25px; 
+        }
+        #sideMenu.show { left: 0; }
+        #sideMenu h3 { margin-bottom: 30px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+        .menu-item { 
+            padding: 12px 15px; margin-bottom: 12px; border-radius: 15px; 
+            display: flex; align-items: center; cursor: pointer; 
+            font-weight: 500; font-size: 15px; color: #444; 
+            transition: 0.3s; background: #fdfdfd; border: 1px solid #f0f0f0;
+        }
+        .menu-item i { margin-right: 15px; width: 20px; text-align: center; }
+        .icon-web { color: #2196F3; }
+        .icon-yt { color: #FF0000; }
+        .icon-support { color: #ff9800; }
+        .icon-privacy { color: #4CAF50; }
+        .icon-update { color: #9C27B0; }
+        .icon-notification { color: #ff3b30; }
+
+        /* --- LOGIN --- */
+        #loginModal { background: linear-gradient(135deg, var(--primary), var(--primary-light)); z-index: 3000; }
+        .login-card { background: rgba(255, 255, 255, 0.95); width: 90%; max-width: 380px; padding: 40px 30px; border-radius: 30px; text-align: center; }
+        .modern-input { width: 100%; padding: 14px 15px 14px 45px; border-radius: 15px; border: 1.5px solid #eee; background: #f8f9fa; outline: none; margin-bottom: 15px; }
+        .input-group { position: relative; }
+        .input-group i { position: absolute; left: 15px; top: 15px; color: #aaa; }
+        .login-btn { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 15px; font-weight: bold; cursor: pointer; }
+
+        /* --- CARDS & SECTIONS --- */
+        .section { display: none; padding: 15px; animation: fadeIn 0.4s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; margin-top: 15px; }
+        .card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #eee; margin-bottom: 15px; }
+        .card img { width: 100%; height: 130px; object-fit: cover; }
+        .card-content { padding: 12px; }
+        .buy-btn { width: 100%; padding: 10px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .update-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--warning);
+            color: white;
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        /* --- NOTIFICATION CENTER --- */
+        #notificationSection {
+            background: #fff;
+            border-radius: 20px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .notification-item {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+        }
+        .notification-item:hover {
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        .notification-item.unread {
+            background: #e8f0fe;
+        }
+        .notification-item.unread::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 30px;
+            background: var(--primary);
+            border-radius: 0 4px 4px 0;
+        }
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .notification-icon.success { background: #e8f5e9; color: #4caf50; }
+        .notification-icon.warning { background: #fff3e0; color: #ff9800; }
+        .notification-icon.info { background: #e3f2fd; color: #2196f3; }
+        .notification-content {
+            flex: 1;
+        }
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .notification-message {
+            font-size: 13px;
+            color: #666;
+        }
+        .notification-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .clear-notifications {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 10px;
+            width: 100%;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .clear-notifications:hover {
+            background: #ffebee;
+            border-radius: 10px;
+        }
+
+        /* --- MODALS --- */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; justify-content: center; align-items: center; z-index: 2000; }
+        .modal-overlay { position: absolute; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+        .modal-content { position: relative; background: #fff; width: 90%; max-width: 400px; padding: 25px; border-radius: 25px; text-align: center; }
+        .contact-option { display: flex; align-items: center; padding: 15px; margin: 10px 0; border-radius: 12px; border: 1px solid #eee; cursor: pointer; font-weight: bold; transition: 0.3s; }
+
+        /* --- NAV --- */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: flex; justify-content: space-around; padding: 12px 0; z-index: 999; box-shadow: 0 -5px 15px rgba(0,0,0,0.05); border-radius: 25px 25px 0 0; }
+        .bottom-nav div { color: #aaa; text-align: center; font-size: 12px; cursor: pointer; flex: 1; position: relative; }
+        .bottom-nav div.active { color: var(--primary); font-weight: bold; }
+        .bottom-nav i { font-size: 22px; display: block; margin-bottom: 4px; }
+        .nav-badge {
+            position: absolute;
+            top: -5px;
+            right: 15px;
+            background: #ff3b30;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+        
+        /* Toast style */
+        #copyToast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: #333; color: #fff; padding: 12px 20px; border-radius: 25px;
+            font-size: 14px; display: none; z-index: 3000; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { bottom: 80px; opacity: 0; }
+            to { bottom: 100px; opacity: 1; }
+        }
+
+        /* Payment Number Display */
+        .payment-number {
+            font-size: 22px; 
+            color: #333; 
+            font-weight: bold; 
+            letter-spacing: 1px;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .copy-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+        
+        .copy-btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+        }
+        
+        .copy-btn i {
+            font-size: 16px;
+        }
+
+        /* Update Modal Styles */
+        .version-tag {
+            display: inline-block;
+            background: var(--primary-light);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin: 5px;
+        }
+        .update-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 10px 0;
+            border-left: 4px solid var(--primary);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        .update-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .update-feature {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        .update-feature i {
+            color: var(--success);
+            margin-right: 8px;
+        }
+        .urgent-update {
+            border-left: 4px solid #ff3b30;
+            background: #fff5f5;
+        }
+        
+        /* Payment Method Buttons */
+        .payment-method-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-bottom: 10px;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .payment-method-btn.active {
+            border-color: var(--primary);
+            background: rgba(98, 0, 238, 0.05);
+        }
+        
+        .payment-method-btn i {
+            font-size: 28px;
+        }
+        
+        .easypaisa-btn i { color: #37b34a; }
+        .jazzcash-btn i { color: #d32f2f; }
+        
+        /* App Update Status */
+        .app-update-status {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .current-version {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .latest-version {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        /* Permission Dialog */
+        #notificationPermissionModal .modal-content {
+            text-align: left;
+        }
+        .permission-option {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .permission-option i {
+            font-size: 24px;
+            margin-right: 15px;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<div id="sideMenu">
+    <h3>Menu <i class="fa fa-times" onclick="toggleMenu()" style="cursor:pointer"></i></h3>
+    <div class="menu-item" onclick="window.open('https://qrapkstore.blogspot.com')"><i class="fa fa-globe icon-web"></i> Visit Website</div>
+    <div class="menu-item" onclick="window.open('https://m.youtube.com/@APKStoreteam')"><i class="fab fa-youtube icon-yt"></i> YouTube Channel</div>
+    <div class="menu-item" onclick="showUpdates()"><i class="fas fa-sync-alt icon-update"></i> App Updates</div>
+    <div class="menu-item" onclick="showSupport()"><i class="fa fa-headset icon-support"></i> Contact Support</div>
+    <div class="menu-item" onclick="showPrivacy()"><i class="fa fa-user-shield icon-privacy"></i> Privacy Policy</div>
+    <div class="menu-item" onclick="showNotificationHistory()"><i class="fa fa-bell icon-notification"></i> Notification History</div>
+</div>
+
+<div id="loginModal" class="modal" style="display:flex;">
+    <div class="login-card">
+        <div style="font-size:40px; color:var(--primary); margin-bottom:10px;"><i class="fa fa-rocket"></i></div>
+        <h2 id="formTitle">Welcome!</h2>
+        <p>Sign in to access premium apps</p><br>
+        <div class="input-group">
+            <i class="fa fa-envelope"></i>
+            <input type="email" id="email" class="modern-input" placeholder="Email Address"/>
+        </div>
+        <div class="input-group">
+            <i class="fa fa-lock"></i>
+            <input type="password" id="password" class="modern-input" placeholder="Password"/>
+        </div>
+        <button id="authBtn" class="login-btn">Login Now</button>
+        <p style="margin-top:20px; font-size:13px;">New user? <span onclick="toggleAuth()" id="toggleTxt" style="color:var(--primary); cursor:pointer; font-weight:bold;">Register</span></p>
+    </div>
+</div>
+
+<!-- Notification Permission Modal -->
+<div id="notificationPermissionModal" class="modal">
+    <div class="modal-overlay" onclick="closeModal('notificationPermissionModal')"></div>
+    <div class="modal-content" style="max-width: 350px;">
+        <div style="font-size:50px; color:var(--primary); margin-bottom:15px;">🔔</div>
+        <h3>Enable Notifications</h3>
+        <p style="color:#666; margin:15px 0; font-size:14px;">Stay updated with:</p>
+        <div class="permission-option">
+            <i class="fa fa-check-circle" style="color:#4caf50;"></i>
+            <span>Order confirmation updates</span>
+        </div>
+        <div class="permission-option">
+            <i class="fa fa-download" style="color:#2196f3;"></i>
+            <span>New app releases & updates</span>
+        </div>
+        <div class="permission-option">
+            <i class="fa fa-tag" style="color:#ff9800;"></i>
+            <span>Special offers & discounts</span>
+        </div>
+        <button onclick="requestNotificationPermission()" class="buy-btn" style="margin-top:20px;">
+            <i class="fa fa-bell"></i> Enable Notifications
+        </button>
+        <button onclick="closeModal('notificationPermissionModal')" class="buy-btn" style="background:#eee; color:#333; margin-top:10px;">
+            Maybe Later
+        </button>
+    </div>
+</div>
+
+<header>
+    <i class="fa fa-bars hamburger" onclick="toggleMenu()"></i>
+    <span>APK STORE</span>
+    <div class="notification-btn" onclick="showNotificationDrawer()">
+        <i class="fa fa-bell"></i>
+        <div id="notifBadge" class="badge"></div>
+        <span id="notificationCount" class="notification-count" style="display:none;">0</span>
+    </div>
+</header>
+
+<!-- Notification Drawer -->
+<div id="notificationDrawer" style="display: none; position: fixed; top: 60px; right: 10px; width: 320px; max-height: 500px; background: white; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); z-index: 1500; overflow: hidden;">
+    <div style="padding: 15px; background: var(--primary); color: white; display: flex; justify-content: space-between; align-items: center;">
+        <h4 style="font-size: 16px;"><i class="fa fa-bell"></i> Notifications</h4>
+        <span onclick="closeNotificationDrawer()" style="cursor: pointer;"><i class="fa fa-times"></i></span>
+    </div>
+    <div id="notificationList" style="max-height: 400px; overflow-y: auto; padding: 10px;">
+        <div style="text-align: center; padding: 20px; color: #666;">
+            <i class="fa fa-bell-slash" style="font-size: 30px; margin-bottom: 10px;"></i><br>
+            No notifications yet
+        </div>
+    </div>
+    <div style="padding: 10px; border-top: 1px solid #eee;">
+        <button onclick="markAllNotificationsRead()" class="clear-notifications" style="color: var(--primary);">Mark all as read</button>
+    </div>
+</div>
+
+<div class="search-container">
+    <div class="search-box">
+        <i class="fa fa-search" style="color:#888"></i>
+        <input type="text" id="searchInput" placeholder="Search apps..." onkeyup="filterApps()">
+    </div>
+</div>
+
+<div id="appsSection" class="section active">
+    <h3>🔥 Featured Apps</h3>
+    <div class="container" id="appsList">Loading apps...</div>
+</div>
+
+<div id="ordersSection" class="section">
+    <h3>🛒 My Purchases</h3>
+    <div id="ordersList" style="margin-top:10px">No orders yet.</div>
+</div>
+
+<div id="accountSection" class="section">
+    <h3>My Profile</h3>
+    <div id="userInfo" style="margin-top:20px; background:#fff; padding:20px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,0.05);"></div>
+    <button onclick="logout()" style="width:100%; padding:15px; margin-top:20px; background:#ffeded; color:red; border:none; border-radius:15px; font-weight:bold; cursor:pointer;">Logout from Device</button>
+</div>
+
+<!-- UPDATED: Updates Section -->
+<div id="updatesSection" class="section">
+    <div class="app-update-status">
+        <div class="current-version" id="currentVersionDisplay">Current Version: v1.0.0</div>
+        <div class="latest-version" id="latestVersionDisplay">Latest: v1.0.0</div>
+        <div id="updateStatusText">Checking for updates...</div>
+    </div>
+    
+    <h3 style="margin-top: 20px;">📱 APK Store App Updates</h3>
+    <p style="color:#666; font-size:14px; margin-bottom:15px;">
+        <i class="fas fa-info-circle"></i> This section shows updates for the APK Store app itself
+    </p>
+    
+    <div id="updatesList" style="margin-top:15px;">
+        <div style="text-align:center; padding:20px; color:#666;">
+            <i class="fas fa-sync-alt fa-spin" style="font-size:40px; color:#ddd; margin-bottom:10px;"></i><br>
+            Checking for updates...
+        </div>
+    </div>
+    
+    <!-- Version History -->
+    <div id="versionHistory" style="margin-top: 30px; display: none;">
+        <h4 style="color:#666; font-size:16px; margin-bottom:15px;">
+            <i class="fas fa-history"></i> Version History
+        </h4>
+        <div id="allVersionsList"></div>
+    </div>
+</div>
+
+<!-- Notification History Section -->
+<div id="notificationHistorySection" class="section">
+    <h3>🔔 Notification History</h3>
+    <div id="notificationHistoryList" style="margin-top:15px;">
+        <div style="text-align:center; padding:20px; color:#666;">
+            <i class="fa fa-bell-slash" style="font-size:40px; margin-bottom:10px;"></i><br>
+            No notifications yet
+        </div>
+    </div>
+    <button onclick="clearAllNotifications()" class="clear-notifications" style="margin-top:20px;">
+        <i class="fa fa-trash"></i> Clear All Notifications
+    </button>
+</div>
+
+<div id="supportModal" class="modal">
+    <div class="modal-overlay" onclick="closeModal('supportModal')"></div>
+    <div class="modal-content">
+        <h3>Contact Support</h3>
+        <div class="contact-option" onclick="window.open('https://wa.me/923112497161')"><i class="fab fa-whatsapp" style="color:#25D366"></i> WhatsApp</div>
+        <div class="contact-option" onclick="window.open('mailto:tmuapkstore@gmail.com')"><i class="fa fa-envelope" style="color:#555"></i> Email</div>
+        <button class="buy-btn" onclick="closeModal('supportModal')" style="background:#eee; color:#333; margin-top:10px;">Cancel</button>
+    </div>
+</div>
+
+<div id="privacyModal" class="modal">
+    <div class="modal-overlay" onclick="closeModal('privacyModal')"></div>
+    <div class="modal-content" style="max-width: 500px; text-align: left; max-height: 80vh; overflow-y: auto;">
+        <h3 style="text-align: center; color: var(--primary);">Privacy Policy</h3>
+        <hr style="margin: 10px 0; border: 0.5px solid #eee;">
+        <div style="font-size: 13px; line-height: 1.6; color: #555;">
+            <p><b>1. Data Collection:</b> Hum aapka email aur account information sirf login aur purchase record ke liye store karte hain.</p><br>
+            <p><b>2. Payments:</b> Hum sirf Transaction ID collect karte hain taaki payment confirm ki ja sake. Aapki personal bank details humare pass store nahi hoti.</p><br>
+            <p><b>3. Third-Party Links:</b> Is app mein YouTube ya Website ke links ho sakte hain. Unki policies hamari responsibility nahi hain.</p><br>
+            <p><b>4. Security:</b> Aapke accounts aur orders Firebase Security ke zariye safe rakhe jate hain.</p><br>
+            <p><b>5. Notifications:</b> Aap notifications enable kar sakte hain jo orders aur updates ke bare mein inform karte hain.</p><br>
+            <p><b>6. Refunds:</b> Digital apps aur subscription par payment ke baad refund nahi diya jayega, jab tak ke koi technical masla na ho.</p>
+        </div>
+        <button class="buy-btn" onclick="closeModal('privacyModal')" style="margin-top: 20px;">I Understand</button>
+    </div>
+</div>
+
+<div id="paymentModal" class="modal">
+    <div class="modal-overlay" onclick="closeModal('paymentModal')"></div>
+    <div class="modal-content">
+        <h3>Complete Payment</h3>
+        <p style="font-size:14px; color:#666; margin-bottom: 15px;">Select Payment Method:</p>
+        
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <div id="btnEasy" class="payment-method-btn easypaisa-btn" onclick="selectMethod('Easypaisa', '03141360425')">
+                <i class="fa fa-mobile-screen"></i>
+                <span style="font-size:12px; font-weight:bold;">Easypaisa</span>
+                <span style="font-size:10px; color:#666;">MUHAMMAD TAYYAB</span>
+            </div>
+            <div id="btnJazz" class="payment-method-btn jazzcash-btn" onclick="selectMethod('JazzCash', '03344885036')">
+                <i class="fa fa-wallet"></i>
+                <span style="font-size:12px; font-weight:bold;">JazzCash</span>
+                <span style="font-size:10px; color:#666;">MUHAMMAD USMAN</span>
+            </div>
+        </div>
+
+        <div id="paymentDetails" style="display:none;">
+            <div style="background:#f9f9f9; padding:20px; border-radius:15px; margin-bottom:20px; text-align: center;">
+                <p style="font-size:13px; color:#666; margin-bottom:5px;">Send payment to <b id="methodName" style="color:var(--primary);"></b>:</p>
+                <div class="payment-number" id="displayNum">03141360425</div>
+                <button class="copy-btn" onclick="copyNumber()">
+                    <i class="fa fa-copy"></i> Copy Number
+                </button>
+                <p style="font-size:12px; color:#888; margin-top:10px;">
+                    <i class="fa fa-info-circle"></i> Copy the number and send payment via your mobile wallet
+                </p>
+            </div>
+            <div id="payAmtLabel" style="font-size:20px; font-weight:bold; color:var(--primary); margin-bottom:20px; text-align: center;">
+                Total Amount: Rs <span id="amountValue">0</span>
+            </div>
+            <input type="text" id="txnId" class="modern-input" style="padding-left:15px;" placeholder="Enter Transaction ID from payment"/>
+            <p style="font-size:11px; color:#888; margin:5px 0 15px;">
+                <i class="fa fa-lightbulb"></i> Transaction ID aapko payment ke baad SMS ya app mein milega
+            </p>
+            <button class="buy-btn" onclick="submitOrder()" style="padding:15px; font-size:16px;">
+                <i class="fa fa-check-circle"></i> Submit Payment
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Update Details Modal -->
+<div id="updateModal" class="modal">
+    <div class="modal-overlay" onclick="closeModal('updateModal')"></div>
+    <div class="modal-content" style="max-width: 450px; text-align: left; max-height: 80vh; overflow-y: auto;">
+        <h3 id="updateAppTitle" style="color: var(--primary); margin-bottom: 10px;">APK Store App Update</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div>
+                <span class="version-tag" id="updateVersion"></span>
+                <span style="font-size: 12px; color: #666;" id="updateDate"></span>
+            </div>
+            <span id="updateSize" style="font-size: 12px; color: #666;"></span>
+        </div>
+        
+        <div style="background: #f5f5f5; padding: 15px; border-radius: 10px; margin-bottom: 15px;">
+            <h4 style="margin-bottom: 10px; color: #333;">What's New:</h4>
+            <div id="updateFeatures"></div>
+        </div>
+        
+        <div style="margin-bottom: 15px; font-size: 14px; color: #555;">
+            <p><i class="fas fa-download"></i> <b>Downloads:</b> <span id="updateDownloads"></span></p>
+            <p><i class="fas fa-star"></i> <b>Rating:</b> <span id="updateRating"></span></p>
+            <p><i class="fas fa-calendar"></i> <b>Release Date:</b> <span id="updateReleaseDate"></span></p>
+        </div>
+        
+        <button class="buy-btn" onclick="downloadUpdate()" style="background: var(--success);">
+            <i class="fas fa-download"></i> Download Update
+        </button>
+        <button class="buy-btn" onclick="closeModal('updateModal')" style="background: #eee; color: #333; margin-top: 10px;">
+            Close
+        </button>
+    </div>
+</div>
+
+<div id="copyToast">✓ Number Copied!</div>
+
+<div class="bottom-nav">
+    <div id="appNav" class="active" onclick="switchTab('appsSection', this)"><i class="fa fa-home"></i><br/>Apps</div>
+    <div id="orderNav" onclick="switchTab('ordersSection', this)"><i class="fa fa-shopping-bag"></i><br/>Orders</div>
+    <div onclick="switchTab('accountSection', this)"><i class="fa fa-user"></i><br/>Account</div>
+    <div id="updateNav" onclick="switchTab('updatesSection', this)"><i class="fas fa-sync-alt"></i><br/>Updates</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, serverTimestamp, query, where, onSnapshot, orderBy, doc, updateDoc, getDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+    import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging.js";
+
+    const firebaseConfig = { 
+        apiKey: "AIzaSyAOFmN9hPACL7o-dayBP7lY25GZmX766aM",
+        authDomain: "apk-store-8cd44.firebaseapp.com", 
+        projectId: "apk-store-8cd44", 
+        storageBucket: "apk-store-8cd44.appspot.com", 
+        messagingSenderId: "438768115908", 
+        appId: "1:438768115908:web:a7b25e488ff55936a0a991"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const messaging = getMessaging(app);
+
+    let allApps = [], allUpdates = [], currentApp = null, isLogin = true, selectedPaymentMethod = "";
+    let currentUpdateDetails = null;
+    let currentPhoneNumber = "";
+    let notifications = [];
+    let unreadCount = 0;
+    
+    // Current app version - THIS APP ONLY
+    const CURRENT_APP_ID = "apk-store-app";
+    const CURRENT_APP_NAME = "APK Store App";
+    const CURRENT_APP_VERSION = "1.0.0";
+
+    // VAPID Key for push notifications
+    const VAPID_KEY = "BG5or8f-0Paem6NUdvSDWkipIBF1n7E0-ndED89tX5yWjhbjSHDl6jJldyWtZ97WxbCtEncAJNqudZqa6Y1WaeM";
+
+    // UI Handlers
+    window.toggleMenu = () => document.getElementById("sideMenu").classList.toggle("show");
+    window.closeModal = (id) => document.getElementById(id).style.display = "none";
+    window.showSupport = () => { document.getElementById("supportModal").style.display = "flex"; toggleMenu(); };
+    
+    // Show Notification History
+    window.showNotificationHistory = () => { 
+        toggleMenu();
+        switchTab('notificationHistorySection', null);
+        renderNotificationHistory();
+    };
+
+    // Show Notification Drawer
+    window.showNotificationDrawer = () => {
+        const drawer = document.getElementById("notificationDrawer");
+        drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+        if (drawer.style.display === "block") {
+            renderNotificationDrawer();
+        }
+    };
+
+    window.closeNotificationDrawer = () => {
+        document.getElementById("notificationDrawer").style.display = "none";
+    };
+
+    // Show Updates Function
+    window.showUpdates = () => { 
+        toggleMenu();
+        switchTab('updatesSection', document.getElementById('updateNav'));
+    };
+
+    // COPY NUMBER FUNCTION
+    window.copyNumber = () => {
+        const num = currentPhoneNumber;
+        if (!num) {
+            showToast("No number to copy!");
+            return;
+        }
+        
+        const textArea = document.createElement("textarea");
+        textArea.value = num;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(num).then(() => {
+                    showToast("✓ Number Copied!");
+                    textArea.remove();
+                }).catch(() => {
+                    fallbackCopyText(num);
+                    textArea.remove();
+                });
+            } else {
+                fallbackCopyText(num);
+                textArea.remove();
+            }
+        } catch (err) {
+            fallbackCopyText(num);
+            textArea.remove();
+        }
+    };
+    
+    function fallbackCopyText(text) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        try {
+            const successful = document.execCommand('copy');
+            showToast(successful ? "✓ Number Copied!" : "Copy failed. Please copy manually: " + text);
+        } catch (err) {
+            showToast("Copy failed. Please copy manually: " + text);
+        }
+        
+        document.body.removeChild(textArea);
+    }
+    
+    function showToast(message) {
+        const toast = document.getElementById("copyToast");
+        toast.textContent = message;
+        toast.style.display = "block";
+        setTimeout(() => { 
+            toast.style.display = "none"; 
+        }, 2000);
+    }
+
+    // Privacy Modal Trigger
+    window.showPrivacy = () => { 
+        document.getElementById("privacyModal").style.display = "flex"; 
+        toggleMenu(); 
+    };
+
+    window.toggleAuth = () => {
+        isLogin = !isLogin;
+        document.getElementById("formTitle").innerText = isLogin ? "Welcome!" : "Create Account";
+        document.getElementById("authBtn").innerText = isLogin ? "Login Now" : "Register Now";
+        document.getElementById("toggleTxt").innerText = isLogin ? "Register" : "Login";
+    };
+
+    window.selectMethod = (method, number) => {
+        selectedPaymentMethod = method;
+        currentPhoneNumber = number;
+        document.getElementById("methodName").innerText = method;
+        document.getElementById("displayNum").innerText = number;
+        document.getElementById("paymentDetails").style.display = "block";
+        document.getElementById("btnEasy").classList.toggle("active", method === 'Easypaisa');
+        document.getElementById("btnJazz").classList.toggle("active", method === 'JazzCash');
+        
+        if (currentApp) {
+            document.getElementById("amountValue").textContent = currentApp.price;
+        }
+    };
+
+    // Request Notification Permission
+    window.requestNotificationPermission = async () => {
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission === "granted") {
+                await setupNotifications();
+                showToast("Notifications enabled successfully!");
+                closeModal('notificationPermissionModal');
+            } else {
+                showToast("Notification permission denied");
+            }
+        } catch (error) {
+            console.error("Error requesting permission:", error);
+            showToast("Failed to enable notifications");
+        }
+    };
+
+    // Setup Push Notifications
+    async function setupNotifications() {
+        if (!auth.currentUser) return;
+
+        try {
+            const token = await getToken(messaging, { vapidKey: VAPID_KEY });
+            if (token) {
+                // Save token to Firestore
+                await addDoc(collection(db, "fcmTokens"), {
+                    userId: auth.currentUser.uid,
+                    userEmail: auth.currentUser.email,
+                    token: token,
+                    deviceInfo: navigator.userAgent,
+                    timestamp: serverTimestamp()
+                });
+                
+                console.log("FCM Token saved:", token);
+                
+                // Listen for foreground messages
+                onMessage(messaging, (payload) => {
+                    console.log("Message received in foreground:", payload);
+                    handleIncomingNotification(payload);
+                });
+            }
+        } catch (error) {
+            console.error("Error getting FCM token:", error);
+        }
+    }
+
+    // Handle incoming notifications
+    function handleIncomingNotification(payload) {
+        const notification = {
+            id: Date.now().toString(),
+            title: payload.notification?.title || payload.data?.title || "New Notification",
+            body: payload.notification?.body || payload.data?.body || "",
+            type: payload.data?.type || "info",
+            appName: payload.data?.appName,
+            version: payload.data?.version,
+            orderId: payload.data?.orderId,
+            timestamp: new Date().toISOString(),
+            read: false
+        };
+        
+        notifications.unshift(notification);
+        unreadCount++;
+        updateNotificationBadge();
+        saveNotificationToHistory(notification);
+        
+        // Show browser notification if in background
+        if (Notification.permission === "granted" && document.visibilityState !== "visible") {
+            new Notification(notification.title, {
+                body: notification.body,
+                icon: "/icon.png"
+            });
+        }
+    }
+
+    // Save notification to Firestore history
+    async function saveNotificationToHistory(notification) {
+        if (!auth.currentUser) return;
+        
+        try {
+            await addDoc(collection(db, "notifications"), {
+                userId: auth.currentUser.uid,
+                userEmail: auth.currentUser.email,
+                title: notification.title,
+                body: notification.body,
+                type: notification.type,
+                appName: notification.appName,
+                version: notification.version,
+                orderId: notification.orderId,
+                timestamp: serverTimestamp(),
+                read: false
+            });
+        } catch (error) {
+            console.error("Error saving notification:", error);
+        }
+    }
+
+    // Load notification history
+    async function loadNotificationHistory() {
+        if (!auth.currentUser) return;
+        
+        try {
+            const q = query(
+                collection(db, "notifications"),
+                where("userId", "==", auth.currentUser.uid),
+                orderBy("timestamp", "desc")
+            );
+            
+            onSnapshot(q, (snapshot) => {
+                notifications = [];
+                snapshot.forEach(doc => {
+                    notifications.push({ id: doc.id, ...doc.data() });
+                });
+                
+                unreadCount = notifications.filter(n => !n.read).length;
+                updateNotificationBadge();
+            });
+        } catch (error) {
+            console.error("Error loading notifications:", error);
+        }
+    }
+
+    // Update notification badge
+    function updateNotificationBadge() {
+        const badge = document.getElementById("notifBadge");
+        const countElem = document.getElementById("notificationCount");
+        
+        if (unreadCount > 0) {
+            badge.style.display = "block";
+            countElem.style.display = "block";
+            countElem.textContent = unreadCount > 9 ? "9+" : unreadCount;
+        } else {
+            badge.style.display = "none";
+            countElem.style.display = "none";
+        }
+    }
+
+    // Render notification drawer
+    function renderNotificationDrawer() {
+        const list = document.getElementById("notificationList");
+        
+        if (notifications.length === 0) {
+            list.innerHTML = `
+                <div style="text-align: center; padding: 30px; color: #666;">
+                    <i class="fa fa-bell-slash" style="font-size: 40px; margin-bottom: 10px;"></i><br>
+                    No notifications yet
+                </div>`;
+            return;
+        }
+        
+        list.innerHTML = notifications.slice(0, 10).map(n => `
+            <div class="notification-item ${n.read ? '' : 'unread'}" onclick="markNotificationRead('${n.id}')">
+                <div class="notification-icon ${getNotificationIconClass(n.type)}">
+                    <i class="fa ${getNotificationIcon(n.type)}"></i>
+                </div>
+                <div class="notification-content">
+                    <div class="notification-title">${n.title}</div>
+                    <div class="notification-message">${n.body}</div>
+                    <div class="notification-time">${formatNotificationTime(n.timestamp)}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Render notification history
+    function renderNotificationHistory() {
+        const list = document.getElementById("notificationHistoryList");
+        
+        if (notifications.length === 0) {
+            list.innerHTML = `
+                <div style="text-align: center; padding: 30px; color: #666;">
+                    <i class="fa fa-bell-slash" style="font-size: 40px; margin-bottom: 10px;"></i><br>
+                    No notifications yet
+                </div>`;
+            return;
+        }
+        
+        list.innerHTML = notifications.map(n => `
+            <div class="card" style="padding: 15px; margin-bottom: 10px; ${n.read ? '' : 'border-left: 4px solid var(--primary);'}">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="notification-icon ${getNotificationIconClass(n.type)}">
+                        <i class="fa ${getNotificationIcon(n.type)}"></i>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; margin-bottom: 5px;">${n.title}</div>
+                        <div style="font-size: 13px; color: #666; margin-bottom: 5px;">${n.body}</div>
+                        <div style="font-size: 11px; color: #999;">${formatNotificationTime(n.timestamp)}</div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function getNotificationIcon(type) {
+        switch(type) {
+            case 'success': return 'fa-check-circle';
+            case 'warning': return 'fa-exclamation-triangle';
+            case 'update': return 'fa-download';
+            default: return 'fa-info-circle';
+        }
+    }
+
+    function getNotificationIconClass(type) {
+        switch(type) {
+            case 'success': return 'success';
+            case 'warning': return 'warning';
+            case 'update': return 'info';
+            default: return 'info';
+        }
+    }
+
+    function formatNotificationTime(timestamp) {
+        if (!timestamp) return 'Just now';
+        
+        const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        const now = new Date();
+        const diff = Math.floor((now - date) / 1000);
+        
+        if (diff < 60) return 'Just now';
+        if (diff < 3600) return `${Math.floor(diff / 60)} minutes ago`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)} hours ago`;
+        return date.toLocaleDateString();
+    }
+
+    window.markNotificationRead = async (id) => {
+        const notification = notifications.find(n => n.id === id);
+        if (notification && !notification.read) {
+            notification.read = true;
+            unreadCount--;
+            updateNotificationBadge();
+            
+            // Update in Firestore
+            try {
+                await updateDoc(doc(db, "notifications", id), { read: true });
+            } catch (error) {
+                console.error("Error marking notification as read:", error);
+            }
+        }
+        renderNotificationDrawer();
+    };
+
+    window.markAllNotificationsRead = async () => {
+        notifications.forEach(n => n.read = true);
+        unreadCount = 0;
+        updateNotificationBadge();
+        renderNotificationDrawer();
+        
+        // Update all in Firestore
+        notifications.forEach(async (n) => {
+            try {
+                await updateDoc(doc(db, "notifications", n.id), { read: true });
+            } catch (error) {
+                console.error("Error marking notification as read:", error);
+            }
+        });
+    };
+
+    window.clearAllNotifications = async () => {
+        if (!auth.currentUser) return;
+        
+        notifications = [];
+        unreadCount = 0;
+        updateNotificationBadge();
+        renderNotificationHistory();
+        
+        // Delete from Firestore
+        notifications.forEach(async (n) => {
+            try {
+                await updateDoc(doc(db, "notifications", n.id), { read: true });
+            } catch (error) {
+                console.error("Error clearing notification:", error);
+            }
+        });
+    };
+
+    // Show Update Details
+    window.showUpdateDetails = (updateId) => {
+        const update = allUpdates.find(u => u.id === updateId);
+        if (!update) return;
+        
+        currentUpdateDetails = update;
+        document.getElementById("updateAppTitle").innerText = "APK Store App Update";
+        document.getElementById("updateVersion").innerText = `v${update.version}`;
+        document.getElementById("updateDate").innerText = ` • Released: ${formatDate(update.releaseDate)}`;
+        document.getElementById("updateReleaseDate").textContent = formatDate(update.releaseDate);
+        document.getElementById("updateSize").innerText = `Size: ${update.size || '15 MB'}`;
+        document.getElementById("updateDownloads").innerText = update.downloads || "1,000+";
+        document.getElementById("updateRating").innerText = `${update.rating || "4.5"}/5`;
+        
+        const featuresDiv = document.getElementById("updateFeatures");
+        featuresDiv.innerHTML = "";
+        if (update.features && Array.isArray(update.features)) {
+            update.features.forEach(feature => {
+                featuresDiv.innerHTML += `<div class="update-feature"><i class="fas fa-check-circle"></i> ${feature}</div>`;
+            });
+        } else if (update.features && typeof update.features === 'string') {
+            featuresDiv.innerHTML += `<div class="update-feature"><i class="fas fa-check-circle"></i> ${update.features}</div>`;
+        } else {
+            featuresDiv.innerHTML = `<div class="update-feature"><i class="fas fa-check-circle"></i> Bug fixes and performance improvements</div>`;
+        }
+        
+        document.getElementById("updateModal").style.display = "flex";
+    };
+
+    window.downloadUpdate = () => {
+        if (currentUpdateDetails && currentUpdateDetails.downloadUrl) {
+            window.open(currentUpdateDetails.downloadUrl, '_blank');
+            trackUpdateDownload(currentUpdateDetails.id);
+        } else {
+            alert("Download link not available yet. Please check back later.");
+        }
+    };
+
+    async function trackUpdateDownload(updateId) {
+        try {
+            await addDoc(collection(db, "updateDownloads"), {
+                updateId: updateId,
+                userId: auth.currentUser?.uid || "anonymous",
+                userEmail: auth.currentUser?.email || "anonymous",
+                appName: "APK Store App",
+                downloadTime: serverTimestamp()
+            });
+        } catch (error) {
+            console.error("Error tracking download:", error);
+        }
+    }
+
+    function formatDate(timestamp) {
+        if (!timestamp) return "Recently";
+        const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        return date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    // Firebase Auth
+    onAuthStateChanged(auth, user => {
+        if (user) {
+            document.getElementById("loginModal").style.display = "none";
+            document.getElementById("userInfo").innerHTML = `<p>Logged in as: <b>${user.email}</b></p>`;
+            loadApps();
+            loadAppUpdates();
+            loadNotificationHistory();
+            
+            // Show notification permission dialog if not granted
+            if (Notification.permission === "default") {
+                setTimeout(() => {
+                    document.getElementById("notificationPermissionModal").style.display = "flex";
+                }, 2000);
+            } else if (Notification.permission === "granted") {
+                setupNotifications();
+            }
+        } else {
+            document.getElementById("loginModal").style.display = "flex";
+        }
+    });
+
+    document.getElementById("authBtn").onclick = async () => {
+        const e = document.getElementById("email").value, p = document.getElementById("password").value;
+        try {
+            if(isLogin) await signInWithEmailAndPassword(auth, e, p);
+            else await createUserWithEmailAndPassword(auth, e, p);
+        } catch(err) { alert(err.message); }
+    };
+
+    window.logout = () => signOut(auth);
+
+    // Apps Logic
+    async function loadApps() {
+        const snap = await getDocs(query(collection(db, "apps"), orderBy("time", "desc")));
+        allApps = [];
+        snap.forEach(doc => allApps.push({id: doc.id, ...doc.data()}));
+        renderApps(allApps);
+    }
+
+    function renderApps(apps) {
+        const list = document.getElementById("appsList");
+        list.innerHTML = "";
+        apps.forEach(a => {
+            list.innerHTML += `
+                <div class="card" style="position:relative;">
+                    <img src="${a.image || 'https://via.placeholder.com/150'}">
+                    <div class="card-content">
+                        <b>${a.title}</b>
+                        <div style="color:var(--primary); font-weight:bold;">Rs ${a.price}</div>
+                        <button class="buy-btn" onclick="openPayment('${a.id}', '${a.title}', ${a.price})">Buy Now</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    // Load App Updates
+    async function loadAppUpdates() {
+        try {
+            const q = query(
+                collection(db, "updates"), 
+                where("appId", "==", CURRENT_APP_ID),
+                orderBy("releaseDate", "desc")
+            );
+            
+            const snap = await getDocs(q);
+            allUpdates = [];
+            snap.forEach(doc => allUpdates.push({id: doc.id, ...doc.data()}));
+            
+            if (allUpdates.length === 0) {
+                createDefaultUpdate();
+            } else {
+                renderAppUpdates(allUpdates);
+            }
+            
+            // Listen for new updates
+            onSnapshot(q, (snapshot) => {
+                snapshot.docChanges().forEach(change => {
+                    if (change.type === "added") {
+                        const newUpdate = { id: change.doc.id, ...change.doc.data() };
+                        if (compareVersions(newUpdate.version, CURRENT_APP_VERSION) > 0) {
+                            // Send notification for new update
+                            handleIncomingNotification({
+                                data: {
+                                    title: "📱 New App Update Available!",
+                                    body: `Version ${newUpdate.version} is now available`,
+                                    type: "update",
+                                    version: newUpdate.version,
+                                    appName: CURRENT_APP_NAME
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+            
+        } catch (error) {
+            console.error("Error loading updates:", error);
+            createDefaultUpdate();
+        }
+    }
+
+    // Create default update
+    function createDefaultUpdate() {
+        const defaultUpdate = {
+            id: "default-update",
+            appId: CURRENT_APP_ID,
+            appName: CURRENT_APP_NAME,
+            version: CURRENT_APP_VERSION,
+            size: "10 MB",
+            features: ["Initial release of APK Store App", "Browse and purchase premium apps", "Secure payment system", "User account management"],
+            priority: "normal",
+            downloads: "1,000+",
+            rating: "4.5",
+            releaseDate: new Date(),
+            downloadUrl: "#"
+        };
+        
+        allUpdates = [defaultUpdate];
+        renderAppUpdates(allUpdates);
+    }
+
+    // Render App Updates
+    function renderAppUpdates(updates) {
+        const list = document.getElementById("updatesList");
+        const versionHistory = document.getElementById("versionHistory");
+        const allVersionsList = document.getElementById("allVersionsList");
+        
+        if (updates.length === 0) {
+            list.innerHTML = `
+                <div style="text-align:center; padding:30px; color:#666;">
+                    <i class="fas fa-check-circle" style="font-size:40px; color:#4CAF50; margin-bottom:10px;"></i><br>
+                    APK Store app is up to date!
+                </div>`;
+            versionHistory.style.display = 'none';
+            return;
+        }
+        
+        const latestUpdate = updates[0];
+        
+        document.getElementById("currentVersionDisplay").textContent = `Current Version: v${CURRENT_APP_VERSION}`;
+        document.getElementById("latestVersionDisplay").textContent = `Latest: v${latestUpdate.version}`;
+        
+        const isUpdateAvailable = compareVersions(latestUpdate.version, CURRENT_APP_VERSION) > 0;
+        const statusText = isUpdateAvailable 
+            ? `<span style="color:#ff9800; font-weight:bold;"><i class="fas fa-exclamation-circle"></i> Update Available!</span>` 
+            : `<span style="color:#4CAF50;"><i class="fas fa-check-circle"></i> You have the latest version</span>`;
+        
+        document.getElementById("updateStatusText").innerHTML = statusText;
+        
+        list.innerHTML = "";
+        const isUrgent = latestUpdate.priority === "high";
+        
+        list.innerHTML += `
+            <div class="update-item ${isUrgent ? 'urgent-update' : ''}" onclick="showUpdateDetails('${latestUpdate.id}')">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <b style="font-size:18px;">APK Store App Update</b>
+                        <div style="display:flex; align-items:center; margin-top:5px;">
+                            <span class="version-tag">v${latestUpdate.version}</span>
+                            ${isUrgent ? '<span style="background:#ff3b30; color:white; padding:2px 8px; border-radius:10px; font-size:10px; margin-left:5px;">URGENT UPDATE</span>' : ''}
+                            ${isUpdateAvailable ? '<span style="background:#ff9800; color:white; padding:2px 8px; border-radius:10px; font-size:10px; margin-left:5px;">NEW</span>' : ''}
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-right" style="color:#ccc;"></i>
+                </div>
+                <div style="margin-top:10px; font-size:14px; color:#555;">
+                    ${latestUpdate.brief || 'Performance improvements and new features'}
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-top:10px; font-size:12px; color:#888;">
+                    <span><i class="fas fa-download"></i> ${latestUpdate.downloads || "1,000+"}</span>
+                    <span><i class="fas fa-star"></i> ${latestUpdate.rating || "4.5"}/5</span>
+                    <span>${latestUpdate.size || "10 MB"}</span>
+                </div>
+            </div>`;
+        
+        if (updates.length > 1) {
+            versionHistory.style.display = 'block';
+            allVersionsList.innerHTML = '';
+            
+            for (let i = 1; i < Math.min(updates.length, 5); i++) {
+                const update = updates[i];
+                allVersionsList.innerHTML += `
+                    <div class="card" style="margin-bottom:10px; padding:12px;">
+                        <div style="display:flex; justify-content:space-between;">
+                            <div>
+                                <span style="font-weight:bold;">v${update.version}</span>
+                                <span style="font-size:11px; color:#666; margin-left:10px;">${formatDate(update.releaseDate)}</span>
+                            </div>
+                            <span style="font-size:11px; color:#888;">${update.size || "N/A"}</span>
+                        </div>
+                        <div style="font-size:12px; color:#555; margin-top:5px;">
+                            ${update.brief || 'Previous version'}
+                        </div>
+                    </div>`;
+            }
+        } else {
+            versionHistory.style.display = 'none';
+        }
+    }
+
+    // Compare versions
+    function compareVersions(v1, v2) {
+        const parts1 = v1.split('.').map(Number);
+        const parts2 = v2.split('.').map(Number);
+        
+        for (let i = 0; i < Math.max(parts1.length, parts2.length); i++) {
+            const part1 = parts1[i] || 0;
+            const part2 = parts2[i] || 0;
+            
+            if (part1 > part2) return 1;
+            if (part1 < part2) return -1;
+        }
+        
+        return 0;
+    }
+
+    window.filterApps = () => {
+        const term = document.getElementById("searchInput").value.toLowerCase();
+        renderApps(allApps.filter(a => a.title.toLowerCase().includes(term)));
+    };
+
+    window.openPayment = (id, title, price) => {
+        currentApp = { id, title, price };
+        selectedPaymentMethod = "";
+        currentPhoneNumber = "";
+        document.getElementById("paymentDetails").style.display = "none";
+        document.getElementById("btnEasy").classList.remove("active");
+        document.getElementById("btnJazz").classList.remove("active");
+        document.getElementById("amountValue").textContent = price;
+        document.getElementById("paymentModal").style.display = "flex";
+    };
+
+    window.submitOrder = async () => {
+        const txn = document.getElementById("txnId").value;
+        if(!selectedPaymentMethod || txn.length < 5) return alert("Please select payment method and enter Transaction ID!");
+        
+        const orderRef = await addDoc(collection(db, "orders"), {
+            userId: auth.currentUser.uid,
+            userEmail: auth.currentUser.email,
+            appTitle: currentApp.title,
+            price: currentApp.price,
+            transactionId: txn,
+            paymentMethod: selectedPaymentMethod,
+            status: "pending",
+            time: serverTimestamp()
+        });
+        
+        alert("Order Submitted! We'll verify your payment within 24 hours.");
+        closeModal('paymentModal');
+        document.getElementById("txnId").value = "";
+        switchTab('ordersSection', document.getElementById('orderNav'));
+        
+        // Show order confirmation notification
+        handleIncomingNotification({
+            data: {
+                title: "✅ Order Submitted",
+                body: `Your order for ${currentApp.title} has been submitted. We'll verify it soon.`,
+                type: "info",
+                orderId: orderRef.id
+            }
+        });
+    };
+
+    // Listen for order status changes
+    function listenForOrderUpdates() {
+        if (!auth.currentUser) return;
+        
+        const q = query(
+            collection(db, "orders"), 
+            where("userId", "==", auth.currentUser.uid),
+            where("status", "in", ["approved", "rejected"])
+        );
+        
+        onSnapshot(q, (snapshot) => {
+            snapshot.docChanges().forEach(change => {
+                if (change.type === "modified") {
+                    const order = change.doc.data();
+                    const status = order.status;
+                    
+                    if (status === "approved") {
+                        // Send success notification
+                        handleIncomingNotification({
+                            data: {
+                                title: "🎉 Order Approved!",
+                                body: `Your payment for ${order.appTitle} has been verified. You can now download the app.`,
+                                type: "success",
+                                orderId: change.doc.id,
+                                downloadUrl: order.downloadUrl
+                            }
+                        });
+                        
+                        // Show browser notification
+                        if (Notification.permission === "granted") {
+                            new Notification("✅ Order Approved!", {
+                                body: `Your payment for ${order.appTitle} has been verified.`,
+                                icon: "/icon.png"
+                            });
+                        }
+                    } else if (status === "rejected") {
+                        handleIncomingNotification({
+                            data: {
+                                title: "❌ Payment Failed",
+                                body: `Your payment for ${order.appTitle} could not be verified. Please contact support.`,
+                                type: "warning",
+                                orderId: change.doc.id
+                            }
+                        });
+                    }
+                }
+            });
+        });
+    }
+
+    window.switchTab = (id, el) => {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.bottom-nav div').forEach(d => d.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(el) el.classList.add('active');
+        if(id === 'ordersSection') loadOrders();
+        if(id === 'updatesSection') renderAppUpdates(allUpdates);
+        if(id === 'notificationHistorySection') renderNotificationHistory();
+        closeNotificationDrawer();
+    };
+
+    async function loadOrders() {
+        const list = document.getElementById("ordersList");
+        list.innerHTML = "Loading...";
+        const q = query(collection(db, "orders"), where("userId", "==", auth.currentUser.uid));
+        const snap = await getDocs(q);
+        let html = "";
+        snap.forEach(doc => {
+            const o = doc.data();
+            const color = o.status === "approved" ? "var(--success)" : o.status === "rejected" ? "#f44336" : "orange";
+            html += `<div class="card" style="padding:15px; border-left:6px solid ${color}">
+                <b>${o.appTitle}</b> <span style="float:right; color:${color}; font-size:11px; font-weight:bold;">${o.status.toUpperCase()}</span><br>
+                <small>Method: ${o.paymentMethod} | Txn: ${o.transactionId}</small>
+                ${o.status === 'approved' ? `<button class="buy-btn" onclick="window.open('${o.downloadUrl}', '_blank')" style="background:var(--success); margin-top:10px;">Download APK</button>` : ''}
+            </div>`;
+        });
+        list.innerHTML = html || "No orders found.";
+    }
+
+    // Initialize listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log("APK Store App initialized with push notifications");
+        listenForOrderUpdates();
+    });
+</script>
+</body>
+</html>
